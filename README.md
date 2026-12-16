@@ -198,10 +198,11 @@ connection uses `https://plex.ambitiouscake.com`. Gluetun maps this hostname to
 normal TLS certificate and hostname validation. Plex remains in its own
 host-networked stack. Download traffic keeps the existing VPN and firewall.
 
-On Alexandria, the verified DVR bridge gateway is `172.26.0.1`. The advertised
-LAN address and Docker default host gateway did not respond from this namespace.
-If recreating the Docker network or restoring on another host, set
-`PLEX_PRIVATE_IP` to the new reachable host bridge gateway before deploying.
+On Alexandria, the verified DVR bridge is `172.18.0.0/16` with gateway
+`172.18.0.1`. Compose pins these values using `DVR_BRIDGE_SUBNET` and
+`DVR_BRIDGE_GATEWAY`. On another host, verify IPAM and adjust both variables
+if necessary. `PLEX_PRIVATE_IP` defaults to the configured bridge gateway;
+remove stale Portainer overrides unless a different reachable address is required.
 The audit rejects a public-address fallback or TLS failure. This identity check
 does not prove playback or a completed Kometa run. After changing Gluetun,
 verify all shared-network services were recreated against its current container
