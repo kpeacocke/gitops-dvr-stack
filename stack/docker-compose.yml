@@ -25,7 +25,7 @@ services:
     # Shared network consumers inherit this hosts file from Gluetun.
     # Keep TLS hostname verification while reaching DSM over the local bridge.
     extra_hosts:
-      - "plex.${PUBLIC_BASE_DOMAIN:-ambitiouscake.com}:${PLEX_PRIVATE_IP:-172.26.0.1}"
+      - "plex.${PUBLIC_BASE_DOMAIN:-ambitiouscake.com}:${PLEX_PRIVATE_IP:-${DVR_BRIDGE_GATEWAY:-172.18.0.1}}"
     ports:
       - 127.0.0.1:7878:7878/tcp
       - 127.0.0.1:8080:8080/tcp
@@ -784,7 +784,7 @@ services:
       - BACKUP_MAX_AGE_DAYS=${BACKUP_MAX_AGE_DAYS:-8}
       - MIN_FREE_SPACE_GIB=${MIN_FREE_SPACE_GIB:-500}
       - MIN_FREE_SPACE_PERCENT=${MIN_FREE_SPACE_PERCENT:-10}
-      - PLEX_PRIVATE_IP=${PLEX_PRIVATE_IP:-172.26.0.1}
+      - PLEX_PRIVATE_IP=${PLEX_PRIVATE_IP:-${DVR_BRIDGE_GATEWAY:-172.18.0.1}}
       - MIN_ENABLED_INDEXERS=${MIN_ENABLED_INDEXERS:-1}
       - KOMETA_STALE_MINUTES=${KOMETA_STALE_MINUTES:-45}
       - PUBLIC_BASE_DOMAIN=${PUBLIC_BASE_DOMAIN:-ambitiouscake.com}
@@ -883,7 +883,12 @@ services:
       retries: 3
       start_period: 180s
 networks:
-  gluetun: null
+  gluetun:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${DVR_BRIDGE_SUBNET:-172.18.0.0/16}
+          gateway: ${DVR_BRIDGE_GATEWAY:-172.18.0.1}
 volumes:
   config-ops: null
   mylar-init: null
