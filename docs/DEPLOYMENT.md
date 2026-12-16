@@ -327,18 +327,47 @@ Most services store their databases in the config directory. Regular backups rec
 
 ## Advanced Configuration
 
-### Custom Network
+### Stable Gluetun Bridge and SABnzbd Reverse Proxy
 
-To isolate services further:
+The shared Gluetun bridge has explicit IPAM settings. The defaults are
+`DVR_BRIDGE_SUBNET=172.18.0.0/16` and
+`DVR_BRIDGE_GATEWAY=172.18.0.1`. Individual container addresses remain
+dynamic. The default Plex private address follows the bridge gateway.
 
-```yaml
-networks:
-  gluetun:
-    driver: bridge
-    ipam:
-      config:
-        - subnet: 172.28.0.0/16
+Before redeploying, identify the live Gluetun bridge and inspect its IPAM:
+
+```bash
+docker inspect gluetun --format '{{json .NetworkSettings.Networks}}'
+docker network ls
+docker network inspect <gluetun-network-name> --format '{{json .IPAM.Config}}'
 ```
+
+Confirm the configured subnet and gateway exactly match the existing network
+and do not overlap other networks. The defaults reflect the reported proxy
+address, not a live network inspection. If the live bridge is different,
+set both variables in Portainer to the verified values before redeployment.
+Check any existing `PLEX_PRIVATE_IP` override as well. Do not remove a
+network with attached containers; if recreation is necessary, schedule
+downtime for the stack and preserve all bind mounts and volumes.
+
+For SABnzbd 5.2+, the reverse proxy must be explicitly trusted. Confirm
+the address in the access-denied message belongs to the DSM reverse proxy
+connection before trusting it. From the NAS, open the loopback-published
+SABnzbd interface on port 8080 and use Config > Special, or stop SABnzbd,
+back up its persistent `sabnzbd.ini`, and change the existing keys under
+`[misc]`:
+
+```ini
+verify_xff_header = 1
+xff_trusted_hosts = ::ffff:172.18.0.1
+```
+
+Use the actual verified proxy address if it differs. Keep external internet
+access disabled unless deliberately required, authenticate the reverse proxy,
+and ensure it sanitises client-supplied forwarding headers. Do not trust
+the entire Docker subnet. Restart SABnzbd and verify the proxy route and
+Arr download-client tests. These settings live in the persistent application
+config, not the Git repository; changing IPAM alone will not set them.
 
 ### Resource Limits
 
